@@ -1,0 +1,6 @@
+.build/
+dist/
+*.zip
+.DS_Store
+# 各台电脑自己的配置不进仓库
+claude-guard-config*.json
