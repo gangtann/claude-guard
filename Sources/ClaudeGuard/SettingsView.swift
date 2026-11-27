@@ -65,6 +65,13 @@ struct SettingsView: View {
     @State private var fwIP = true
     @State private var fwDNS = true
     @State private var fwBusy = false
+    @State private var savedAt: Date?
+
+    /// 文本框里的内容和已保存的设置不一样
+    var dirty: Bool {
+        let (c, errs) = d.build()
+        return !errs.isEmpty || c != m.config
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -78,7 +85,13 @@ struct SettingsView: View {
             .padding([.horizontal, .top], 12)
             Divider()
             HStack {
-                Text("改完点「保存」才生效").font(.caption).foregroundStyle(.secondary)
+                if let t = savedAt, Date().timeIntervalSince(t) < 4 {
+                    Label("已保存", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                } else if dirty {
+                    Text("有修改还没保存").font(.caption).foregroundStyle(.orange)
+                } else {
+                    Text("改完点「保存」才生效").font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
                 Button("还原") { d = Draft(m.config) }
                 Button("保存") { save() }.keyboardShortcut("s").buttonStyle(.borderedProminent)
@@ -370,6 +383,9 @@ struct SettingsView: View {
             return showMessage("保存失败", error.localizedDescription)
         }
         d = Draft(c)
+        savedAt = Date()
+        // 4 秒后让「已保存」提示消失
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.1) { if let t = savedAt, Date().timeIntervalSince(t) >= 4 { savedAt = nil } }
         let fw = m.firewall
         if fw.installed && (Set(fw.nets) != Set(c.anthropicNets) || Set(fw.domains) != Set(c.anthropicDomains) || (fw.proxy != nil && fw.proxy != c.proxyURL)) {
             showMessage("已保存", "防火墙里的地址段、域名或代理端口和新设置不一致，到「防火墙」页点「保存并应用到防火墙」才会生效。")
