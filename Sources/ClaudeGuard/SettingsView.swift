@@ -196,6 +196,9 @@ struct SettingsView: View {
     var firewallTab: some View {
         Form {
             Section {
+                if FirewallAdmin.bundleMoved {
+                    Text(FirewallAdmin.movedMessage).foregroundStyle(.red)
+                }
                 HStack(alignment: .top) {
                     StatusDot(ok: m.firewall.state == .ok ? true : (m.firewall.state == .missing ? nil : false))
                     Text(m.firewall.text).fixedSize(horizontal: false, vertical: true)
@@ -260,6 +263,11 @@ struct SettingsView: View {
         if (!fwIP || !fwDNS) && !confirm("关闭拦截？", "关闭后，没走代理的程序可以直接连上 Anthropic，账号可能因此暴露真实 IP。", ok: "仍然关闭") { return }
         try? m.update(c)
         let ip = fwIP, dns = fwDNS
+        // 旧版系统服务不认识配置文件，要先整体更新（同样只需输一次密码）
+        if m.firewall.version < 2 {
+            fwRun("更新防火墙并应用设置") { FirewallAdmin.install(c, ipBlock: ip, dnsBlock: dns) }
+            return
+        }
         fwRun("应用防火墙设置") { FirewallAdmin.apply(c, ipBlock: ip, dnsBlock: dns) }
     }
 

@@ -89,8 +89,13 @@ enum FirewallAdmin {
         return url.path
     }
 
+    /// 应用在运行中被挪了位置（比如从下载目录拖进「应用程序」）时，系统记的路径已经失效
+    static var bundleMoved: Bool { !FileManager.default.fileExists(atPath: adminScript) }
+    static let movedMessage = "Claude Guard 在运行时被移动了位置，找不到自己的文件。请从菜单栏退出 Claude Guard，再从「应用程序」重新打开。"
+
     /// 以管理员身份运行 firewall-admin.sh，返回 (成功, 输出)
     static func run(_ args: [String]) -> (Bool, String) {
+        if bundleMoved { return (false, movedMessage) }
         func sq(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
         let shell = (["/bin/bash", adminScript] + args).map(sq).joined(separator: " ") + " 2>&1"
         let esc = shell.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")

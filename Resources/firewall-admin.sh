@@ -96,6 +96,7 @@ EOF
 
   set-config)
     [[ -x "$BIN" ]] || { echo "防火墙还没安装"; exit 1; }
+    grep -q '^VERSION=' "$BIN" || { echo "系统服务是旧版本，不认识配置文件。请先在设置 → 防火墙里点「更新系统服务」"; exit 1; }
     install_conf "${2:?缺少配置文件}"
     "$BIN" apply
     echo "已应用新的防火墙设置"
