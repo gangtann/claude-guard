@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
 
+        installMainMenu()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.delegate = self
@@ -36,6 +37,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else if monitor.config.autoLaunchClaude {
             monitor.launchClaude()
         }
+    }
+
+    /// 只在菜单栏显示的应用默认没有主菜单，而 Cmd+C / Cmd+V / Cmd+A 等快捷键要靠「编辑」菜单才能生效。
+    /// 这里补一个主菜单（应用不在前台时看不到它，只是让快捷键在设置窗口的输入框里能用）。
+    func installMainMenu() {
+        let main = NSMenu()
+        func sub(_ title: String, _ items: [NSMenuItem]) {
+            let top = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let m = NSMenu(title: title)
+            items.forEach(m.addItem)
+            top.submenu = m
+            main.addItem(top)
+        }
+        func it(_ t: String, _ a: Selector?, _ k: String, _ mods: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+            let i = NSMenuItem(title: t, action: a, keyEquivalent: k)
+            i.keyEquivalentModifierMask = mods
+            return i
+        }
+        sub("Claude Guard", [it("关闭窗口", #selector(NSWindow.performClose(_:)), "w"), .separator(),
+                             it("退出 Claude Guard", #selector(quit), "q")])
+        sub("编辑", [it("撤销", Selector(("undo:")), "z"), it("重做", Selector(("redo:")), "z", [.command, .shift]), .separator(),
+                    it("剪切", #selector(NSText.cut(_:)), "x"), it("拷贝", #selector(NSText.copy(_:)), "c"),
+                    it("粘贴", #selector(NSText.paste(_:)), "v"), it("全选", #selector(NSText.selectAll(_:)), "a")])
+        main.items.first?.submenu?.items.last?.target = self
+        NSApp.mainMenu = main
     }
 
     // MARK: 菜单栏图标：绿=正常，黄=有告警或防火墙没生效，红=违规或代理不通
