@@ -21,7 +21,7 @@ func nxdomain(_ q: ArraySlice<UInt8>) -> [UInt8]? {
     guard end <= q.count else { return nil }
     let opcodeRD = q[2] & 0x79                          // 保留 opcode 和 RD 位
     var r = Array(q[0..<2])
-    r += [0x80 | 0x04 | opcodeRD, 0x80 | 0x03]           // QR=应答, AA=权威；RA, RCODE=3（NXDOMAIN）
+    r += [UInt8(0x80 | 0x04) | opcodeRD, UInt8(0x80 | 0x03)]   // QR=应答, AA=权威；RA, RCODE=3（NXDOMAIN）
     r += [0, 1, 0, 0, 0, 0, 0, 0]                        // 1 个问题，0 条记录
     r += q[12..<end]
     return r
